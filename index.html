@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeM to Busy Bill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm office tool for a CA practice, Hinglish labels
+   IDEA: a bill-desk checklist: upload, check, fill, export
+   PICTURE: the live bill table itself
+   COLOUR and TYPE: NMA navy #1F3864 band, white panels, gold #C9A227 accent; Red Hat
+   LAYOUT: single column of numbered steps, max 1240 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0b1020);--panel:light-dark(#fff,#141b2f);--ink:light-dark(#141a2a,#e8ecf5);--mut:light-dark(#5b6478,#9aa4bb);--line:light-dark(#dde2ec,#26304a);--navy:#1F3864;--gold:#C9A227;--ok:light-dark(#0f7a3b,#4cc77f);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a5a00,#ffcc66);--warnbg:light-dark(#fff6dc,#2b2410);--badbg:light-dark(#fde8e6,#3a1714);--okbg:light-dark(#e5f5ec,#11301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;padding:22px max(5vw,16px) 26px}
+header h1{font:700 clamp(26px,4vw,38px)/1.05 "Red Hat Display",sans-serif;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;color:#cfd8ea;max-width:70ch}header b{color:var(--gold)}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 60px;display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px clamp(14px,2.5vw,26px)}
+.card h2{font:700 20px/1.2 "Red Hat Display",sans-serif;margin:0 0 12px;display:flex;gap:10px;align-items:center}
+.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--navy);color:var(--gold);font-size:15px;flex:none}
+.drop{display:block;margin-top:4px;border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}
+.drop.on{border-color:var(--gold);background:var(--warnbg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 18px}
+.kv span{display:block;font-size:13px;color:var(--mut)}.kv b{font-weight:600;overflow-wrap:anywhere}
+.msg{border-radius:8px;padding:10px 14px;margin:8px 0 0;font-size:15px}
+.msg.ok{background:var(--okbg);color:var(--ok)}.msg.bad{background:var(--badbg);color:var(--bad)}.msg.warn{background:var(--warnbg);color:var(--warn)}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select{font:16px "Red Hat Text",sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--navy);color:#fff;text-align:left;padding:8px;font-weight:600;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}td input{min-height:36px;padding:6px 8px;font-size:14px}
+td.hsn input{width:90px}td.nm input{min-width:220px}
+.tag{font-size:12px;padding:2px 8px;border-radius:20px;white-space:nowrap}.tag.s{background:var(--okbg);color:var(--ok)}.tag.a{background:var(--warnbg);color:var(--warn)}.tag.e{background:var(--badbg);color:var(--bad)}
+.why{font-size:12px;color:var(--mut);display:block;max-width:260px}
+.tot{font:700 22px "Red Hat Display",sans-serif}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+@media(max-width:600px){header{padding:18px 16px}}
+</style></head><body>
+<header><h1>GeM → Busy Bill Maker</h1><p>GeM contract PDF daalo. Firm apne aap pehchaan hogi, HSN bharega, aur <b>Busy import Excel + Bill of Supply PDF</b> ban jayega. Demo version: Pahuja Enterprises aur Rajbhog Trading Co.</p></header>
+<main>
+<section class="card"><h2><span class="n">1</span>GeM contract PDFs upload karo (ek saath kai)</h2>
+<label class="drop" id="drop"><input type="file" id="file" accept="application/pdf" multiple hidden><b>Saari PDFs yahan drop karo ya click karke chuno</b><br><span class="small">Ek baar mein 10 ya zyada GEMC-xxxx.pdf. Contract + bid document dono chalega.</span></label>
+<div id="st"></div></section>
+<section class="card" id="sb" hidden><h2><span class="n">2</span>Har bill ka number, date aur HSN</h2>
+<div class="row" style="margin-top:0"><label class="f" style="max-width:200px">Sab bills ki date<input type="date" id="alldate"></label><button class="alt" id="setall" style="align-self:end">Khaali date waalon par lagao</button><button class="alt" id="ai" style="align-self:end">Blank HSN Claude se (sab bills)</button><button class="alt" id="savem" style="align-self:end">HSN / naam master mein save</button><button class="alt" id="clrall" style="align-self:end">Poori list khaali karo</button></div>
+<p class="small" id="aimsg">Pehle bill mein Bill No. daalo, us firm ke agle bills mein 1-1 badhkar apne aap aa jayega (baad mein badal sakte ho). Date bhi bharo. HSN check karne ke liye item ke saath "Net par HSN check karo" link hai.</p>
+<div id="bills"></div></section>
+<section class="card" id="sx" hidden><h2><span class="n">3</span>Busy ke liye Excel banao</h2>
+<p class="small">Har firm ki ek Excel banegi, jisme us firm ke saare <b>Ready</b> bills honge. Busy mein ek baar mein import karo ("Bill Gems" format, Sheet 1, Row 2 se).</p>
+<div id="xp"></div><div id="gmsg"></div></section>
+<section class="card"><details><summary>Firm settings (Busy Series, Sale Type, Material Centre, bill header)</summary><div id="fs"></div><div class="row"><button class="alt" id="savef">Settings save karo</button><span class="small" id="fmsg"></span></div></details></section>
+<section class="card"><details><summary>Bill register (kate hue GeM bills): edit / delete</summary><p class="small">Galat entry ho to Edit se Bill No., date ya amount theek karo. Delete karne par bill register aur main list dono se hat jayega.</p><div class="scroll"><table><thead><tr><th>Contract</th><th>Firm</th><th>Bill No.</th><th>Date</th><th class="r">Amount</th><th></th></tr></thead><tbody id="reg"></tbody></table></div><div id="regmsg"></div></details></section>
+<section class="card" id="bk"><details><summary>Data backup / restore (HSN master, settings, register)</summary><p class="small">Yeh online version data isi browser mein rakhta hai. Hafte mein ek baar backup download kar lo; naye computer par Restore se wapas lao.</p><div class="row"><button class="alt" id="bkx">Backup download</button><label class="alt" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600">Restore<input type="file" id="bki" accept=".json" hidden></label><span class="small" id="bkm"></span></div></details></section>
+</main>
+<script>
+/* GitHub Pages standalone mode: data browser (localStorage) mein, downloads seedhe. */
+(function(){if(window.claude)return;
+  const SEED_MASTER={"10mmply08fitby04fit": {"busy": "10mm Ply 08 Fit By 04 Fit", "gem": "10mm Ply 08 Fit By 04 Fit", "hsn": "4412"}, "acrylicboard": {"busy": "Acrylic Board", "gem": "Acrylic Board", "hsn": "3920"}, "automatichanddryer": {"busy": "Automatic Hand Dryer", "gem": "Automatic Hand Dryer", "hsn": "8516"}, "backlightboard11inchby2fitblack": {"busy": "Back Light Board 11 Inch By 2 Fit Black", "gem": "Back Light Board 11 Inch By 2 Fit Black", "hsn": "9405"}, "bamboo10fit": {"busy": "Bamboo 10 Fit", "gem": "Bamboo 10 Fit", "hsn": "1401"}, "blackglassboard": {"busy": "Black Glass Board", "gem": "Black Glass Board", "hsn": "7009"}, "bookletter": {"busy": "Book Letter", "gem": "Book Letter", "hsn": "4820"}, "combatcloth": {"busy": "Combat Cloth", "gem": "Combat Cloth", "hsn": "5208"}, "cuttingblade14inch": {"busy": "Cutting Blade 14 INCH", "gem": "Cutting blade 14 inch", "hsn": "8202"}, "cuttingwheel4inch": {"busy": "Cutting Wheel 4 INCH", "gem": "Cutting Wheel 4 inch", "hsn": "6804"}, "drillbits16mm": {"busy": "DRILL BITS 16 MM", "gem": "Drill Bits 16 mm", "hsn": "8207"}, "drillbits8mm": {"busy": "DRILL BITS 8 MM", "gem": "Drill Bits 8 mm", "hsn": "8207"}, "fastenerhook10mm": {"busy": "Fastener Hook 10mm", "gem": "Fastener Hook 10mm", "hsn": "7318"}, "flatironpatti20ftx1inchx6mm": {"busy": "Flat Iron Patti 20X1 X6mm", "gem": "Flat Iron patti 20 ft x 1 inch x 6 mm", "hsn": "7214"}, "flatironpatti20ftx3inchx8mm": {"busy": "Flat Iron Patti 20 X3 X8mm", "gem": "Flat Iron patti 20 ft x 3 inch x 8 mm", "hsn": "7214"}, "flex10fitby12fitwithframe": {"busy": "Flex 10 Fit By 12 Fit With Frame", "gem": "Flex 10 Fit By 12 Fit With Frame", "hsn": "4911"}, "flexboardwithframe08fitby10fit": {"busy": "Flex Board With Frame 08 Fit By 10 Fit", "gem": "Flex Board With Frame 08 Fit By 10 Fit", "hsn": "4911"}, "flexboardwithframe10fitby08fit": {"busy": "Flex Board With Frame 10 Fit By 08 Fit", "gem": "Flex Board With Frame 10 Fit By 08 Fit", "hsn": "4911"}, "flexboardwithframe20point5fitby10point5fit": {"busy": "Flex Board With Frame 20 Point 5 Fit By 10 Point 5 Fit", "gem": "Flex Board With Frame 20 Point 5 Fit By 10 Point 5 Fit", "hsn": "4911"}, "flexsheet": {"busy": "Flex Sheet", "gem": "Flex Sheet", "hsn": "3920"}, "flushtank": {"busy": "Flush Tank", "gem": "Flush Tank", "hsn": "3922"}, "gatelogo2fit": {"busy": "Gate Logo 2Fit", "gem": "Gate Logo 2Fit", "hsn": "3926"}, "glassradium": {"busy": "Glass Radium", "gem": "Glass Radium", "hsn": "3919"}, "grasscuttingblade": {"busy": "Grass Cutting Blade", "gem": "Grass Cutting Blade", "hsn": "8208"}, "grindingwheel4inch": {"busy": "GRINDING WHEEL 4 INCH", "gem": "Grinding Wheel 4 inch", "hsn": "6804"}, "indoorlogo15inchby24inch": {"busy": "Indoor Logo 15 Inch by 24 Inch", "gem": "Indoor Logo 15 Inch by 24 Inch", "hsn": "3926"}, "leatherfolder": {"busy": "Leather Folder", "gem": "Leather Folder", "hsn": "4202"}, "lightingboardflex": {"busy": "Lighting Board Flex", "gem": "Lighting Board Flex", "hsn": "4911"}, "linebeddingshoot": {"busy": "Line Bedding Shoot", "gem": "Line Bedding Shoot", "hsn": "2522"}, "mixergrinderac400super": {"busy": "Mixer Grinder AC-400 Super", "gem": "Mixer Grinder AC-400 Super", "hsn": "8509"}, "nutbolt3inchx16mm": {"busy": "NUT BOLT 3 INCH X16MM", "gem": "Nut bolt 3 inch x 16 mm", "hsn": "7318"}, "ourmentorsboard": {"busy": "Our Mentors Board", "gem": "Our Mentors Board", "hsn": "4911"}, "packingmachine": {"busy": "Packing Machine", "gem": "Packing Machine", "hsn": "8422"}, "paintbrush": {"busy": "Paint Brush", "gem": "Paint Brush", "hsn": "9603"}, "selffittedscrew1point5inch": {"busy": "SCREW 1.5INCH", "gem": "Self fitted screw 1 point 5 inch", "hsn": "7318"}, "snakebitkit": {"busy": "Snake Bit Kit", "gem": "Snake Bit Kit", "hsn": "3006"}, "squarepipesizeof20ftx1inchx1inchx3mm": {"busy": "Square Pipe iron size of 20 x 1x1x3 mm", "gem": "Square pipe size of 20 ft x 1 inch x 1 inch x 3mm", "hsn": "7306"}, "squarepipesizeof20ftx1pointfiveinchx1pointfiveinchx5mm": {"busy": "Square Pipe Size of 20X1.5X1.5X5mm", "gem": "Square pipe size of 20 ft x 1 point five inch x 1 point five inch x 5 mm", "hsn": "7306"}, "squarepipesizeof20ftx2inchx1inchx2point5mm": {"busy": "Square Pipe Size of 20 X2 X1X2.5mm", "gem": "Square pipe size of 20 ft x 2 inch x 1 inch x 2 point 5 mm", "hsn": "7306"}, "squarewiremeshsizeof25ftx3ftwithopeningsizeof25point4mmx25point4mm": {"busy": "SQUARE WIRE MESH 25X3X25.4MM X25.4MM", "gem": "Square wire mesh size of 25 ft x 3 ft with opening size of 25 point 4 mm x 25 point 4 mm", "hsn": "7314"}, "steellinkchain10nothickness12mmandlength1mtrs": {"busy": "STEEL LINK CHAIN 12MM LENGTH 1MTRS", "gem": "Steel link chain 10 No thickness 12 mm and length 1 mtrs", "hsn": "7315"}, "thinner": {"busy": "Thinner", "gem": "Thinner", "hsn": "3814"}, "trimmerlinewire": {"busy": "Trimmer Line Wire", "gem": "Trimmer Line Wire", "hsn": "3916"}, "tutifittingset": {"busy": "Tuti Fitting Set", "gem": "Tuti Fitting Set", "hsn": "8481"}, "wallclock": {"busy": "Wall Clock", "gem": "Wall Clock", "hsn": "9105"}, "weldingrod": {"busy": "Welding Rod", "gem": "Welding Rod", "hsn": "8311"}, "whitecloth": {"busy": "White Cloth", "gem": "White Cloth", "hsn": "5208"}, "woodencapstand": {"busy": "Wooden Cap Stand", "gem": "Wooden Cap Stand", "hsn": "9403"}, "yellowpaint": {"busy": "Yellow Paint", "gem": "Yellow Paint", "hsn": "3208"}}, SEED_REG={"GEMC-511687719521207": {"billNo": "142/2026-27", "contract": "GEMC-511687719521207", "date": "04-12-2026", "firm": "RAJBHOG TRADING CO.", "saved": "2026-12-04T12:15:37Z", "total": 12530}, "GEMC-511687749882027": {"billNo": "143/2026-27", "contract": "GEMC-511687749882027", "date": "04-12-2026", "firm": "RAJBHOG TRADING CO.", "saved": "2026-12-04T12:15:37Z", "total": 22800}, "GEMC-511687770035927": {"billNo": "144/2026-27", "contract": "GEMC-511687770035927", "date": "04-12-2026", "firm": "RAJBHOG TRADING CO.", "saved": "2026-12-04T12:15:37Z", "total": 20650}, "GEMC-511687786087455": {"billNo": "145/2026-27", "contract": "GEMC-511687786087455", "date": "04-12-2026", "firm": "RAJBHOG TRADING CO.", "saved": "2026-12-04T12:15:37Z", "total": 24700}, "GEMC-511687788155474": {"billNo": "146/2026-27", "contract": "GEMC-511687788155474", "date": "04-12-2026", "firm": "RAJBHOG TRADING CO.", "saved": "2026-12-04T12:15:37Z", "total": 17500}};
+  try{if(!localStorage.getItem('gm_master'))localStorage.setItem('gm_master',JSON.stringify(SEED_MASTER));
+      if(!localStorage.getItem('gm_register'))localStorage.setItem('gm_register',JSON.stringify(SEED_REG));}catch(e){}
+  window.GM_STANDALONE=true;
+  window.claude={use:async n=>{if(n==='downloads')return{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);return{status:'saved'}}};return null}};
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+function dedupe(s){let t=s.split(' ').filter((w,i,a)=>w!==a[i-1]);for(let L=Math.floor(t.length/2);L>=3;L--){const a=t.slice(-L).join(' '),b=t.slice(-2*L,-L).join(' ');if(a===b){t=t.slice(0,-L);break;}}return t.join(' ');}
+function parseGem(full){
+  const T=full.replace(/[ \t]+/g,' ');
+  const cut=T.search(/Total\s*Order\s*Value/i);
+  const head=cut>0?T.slice(0,cut):T;
+  const flat=s=>s.replace(/\s+/g,' ').trim();
+  const g=(re,s=T)=>{const m=s.match(re);return m?flat(m[1]):''};
+  const r={};
+  r.contract=g(/Contract\s*No\s*:\s*(GEMC-\d+)/i);
+  r.date=g(/Generated\s*Date\s*:\s*(\d{1,2}-[A-Za-z]{3}-\d{4})/i);
+  r.bid=g(/Bid\/RA\/PBP\s*No\.?\s*:\s*(GEM\/[\w\/]+)/i);
+  r.office=g(/Office\s*Zone\s*:\s*([^\n]+)/i);
+  r.org=g(/Organisation\s*Name\s*:\s*([^\n]+)/i);
+  r.sellerName=g(/Company\s*Name\s*:\s*([^\n]+)/i);
+  r.sellerGstin=g(/GSTIN\s*:\s*(\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z])/);
+  const ba=T.match(/Buyer\s*Details[\s\S]*?Address\s*:\s*([\s\S]*?India)/i);
+  r.buyerAddr=ba?flat(ba[1]):'';
+  const tot=T.match(/Total\s*Order\s*Value[^\d]*([\d,]+(?:\.\d+)?)/i);
+  r.total=tot?+tot[1].replace(/,/g,''):0;
+  // numbers per item
+  const N=x=>+String(x).replace(/,/g,'');let m;
+  const numsA=[];const reA=/(\d+(?:\.\d+)?)\s*([A-Za-z]{2,10})\.?\s*(\d[\d,]*(?:\.\d+)?)\s*\3\s*NA\s*(\d[\d,]*(?:\.\d+)?)/g;
+  while((m=reA.exec(head))){numsA.push({qty:+m[1],unit:m[2],price:N(m[3]),amount:N(m[4])});}
+  const numsB=[];const reB=/(\d+(?:\.\d+)?)\s+([A-Za-z]{2,10})\.?\s+(\d[\d,]*(?:\.\d+)?)\s+(\d[\d,]*(?:\.\d+)?)\s+NA\s+(\d[\d,]*(?:\.\d+)?)/g;
+  while((m=reB.exec(head))){const q=+m[1],p=N(m[4]),a=N(m[5]);if(Math.abs(q*p-a)<1)numsB.push({qty:q,unit:m[2],price:p,amount:a});}
+  const sumOf=l=>Math.round(l.reduce((x,y)=>x+y.amount,0)*100)/100;
+  const nums=(numsB.length&&(sumOf(numsB)===r.total||!numsA.length||sumOf(numsA)!==r.total))?numsB:numsA;
+  // product names
+  const pn=[];const re2=/Product\s*Name\s*:\s*([\s\S]*?)\|\s*Brand\s*Type/gi;
+  while((m=re2.exec(head))){let s=m[1].replace(/\[page[^\]]*\]/g,' ');s=s.split(/\s+/).filter(w=>/^[\x20-\x7E]+$/.test(w)).join(' ');pn.push(flat(s.replace(/\|?\s*Product\s*Name\s*:/gi,' ')).replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').trim());}
+  // consignee names
+  const cs=T.slice(cut>0?cut:0);const cn=[];
+  const re3=/([\s\S]*?)\s-\s(\d+(?:\.\d+)?)\s+\d{1,2}-[A-Za-z]{3}-\d{4}\s+\d{1,2}-[A-Za-z]{3}-\d{4}/g;
+  const consStart=cs.search(/Consignee\s*Detail/i); const csec=consStart>=0?cs.slice(consStart):'';
+  const cAddr=csec.match(/Address\s*:\s*([\s\S]*?India)/i); r.consAddr=cAddr?flat(cAddr[1]):r.buyerAddr;
+  let body=csec.replace(/^[\s\S]*?Completed\s*By/i,'');
+  while((m=re3.exec(body))){let s=m[1];if(/India/.test(s))s=s.slice(s.lastIndexOf('India')+5);s=s.split(/\s+/).filter(w=>/^[\x20-\x7E]+$/.test(w)).join(' ');cn.push({name:flat(s).replace(/^(By\s+)+/,'').replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').trim(),qty:+m[2]});}
+  const kk=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'');
+  for(let i=1;i<cn.length;i++){const kp=kk(pn[i]||''),kc=kk(cn[i].name);if(kp&&kc!==kp&&kc.endsWith(kp)){const w=cn[i].name.split(' ');for(let j=1;j<w.length;j++){if(kk(w.slice(j).join(' '))===kp){cn[i-1].name=(cn[i-1].name+' '+w.slice(0,j).join(' ')).trim();cn[i].name=w.slice(j).join(' ');break}}}}
+  r.items=nums.map((n,i)=>{const c=cn[i];let name=(c&&c.qty===n.qty&&c.name)?c.name:(pn[i]||'');return {...n,name,pname:pn[i]||''}});
+  {const parts=r.consAddr.split(',').map(x=>x.trim());let k=-1;parts.forEach((x,i)=>{if(/^[A-Z][A-Z .]+-\s*\d{6}$/.test(x)&&!/^PIN/.test(x))k=i;});r.station=k>0?parts[k-1].replace(/^C\/o.*$/i,''):'';}
+  const ad=T.match(/Actual\s*delivery[\s\S]*?following\s*address\s*([\s\S]*?)\.\s*(?:\n|\d\.)/i); r.delivery=ad?dedupe(flat(ad[1]).replace(/^[\s\S]*following address\s*/i,'').replace(/[\s.]+$/,'')):'';
+  const dd=T.match(/(\d{1,2}-[A-Za-z]{3}-\d{4})\s+(\d{1,2}-[A-Za-z]{3}-\d{4})/); r.delFrom=dd?dd[1]:'';r.delTo=dd?dd[2]:'';
+  r.sum=Math.round(r.items.reduce((a,b)=>a+b.amount,0)*100)/100;
+  return r;
+}
+
+
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FY='2026-27';
+const FIRMS={
+ '03AKXPN5534B1Z5':{name:'PAHUJA ENTERPRISES.',a1:'MCB-Z109870, SHOP NO. 5246,, SADAR BAZAAR',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'',mc:'Main Store'},
+ '03JKPPK9951N1Z5':{name:'RAJBHOG TRADING CO.',a1:'1426, ST. NO. 1, NAI BASTI',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'',mc:'Main Store'}};
+const UNITS={pcs:'Pcs.',pc:'Pcs.',nos:'NOS',no:'NOS',pkts:'PACKET',pkt:'PACKET',packet:'PACKET',mtr:'Mtr.',mtrs:'Mtr.',kg:'Kg.',kgs:'Kg.',ltr:'Ltr.',box:'Box',set:'Set',pair:'Pair',sqft:'Sqft'};
+const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const inr=x=>{const n=Math.abs(x),[i,d]=n.toFixed(2).split('.');let h=i.slice(-3),r=i.slice(0,-3);while(r.length>2){h=r.slice(-2)+','+h;r=r.slice(0,-2)}return (x<0?'-':'')+(r?r+','+h:h)+'.'+d};
+const fmtD=d=>d?d.split('-').reverse().join('-'):'';
+let master={},settings={},register={},db=null;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let bills=ls.get('gm_bills')||[];const saveBills=()=>ls.set('gm_bills',bills);
+async function load(){
+  master=ls.get('gm_master')||{};settings=ls.get('gm_settings')||{};register=ls.get('gm_register')||{};
+  db=await claude.use('db').catch(()=>null);
+  if(db){try{
+    const timer=new Promise(r=>setTimeout(()=>r(null),10000));
+    const [m,s]=await Promise.race([Promise.all([db.doc('app/hsn').get(),db.doc('app/settings').get()]),timer.then(()=>[null,null])]);
+    const md=m&&(m.data?m.data():m);const sd=s&&(s.data?s.data():s);
+    if(md&&md.items)master={...master,...md.items};if(sd&&sd.firms)settings={...sd.firms};
+    const q=await db.collection('bills').get();for(const d of (q.docs||[])){const v=d.data?d.data():d;if(v&&v.contract)register[v.contract]=v;}
+  }catch(e){console.log('db',e)}}
+  renderSettings();renderReg();renderAll();
+}
+async function saveDoc(path,val){ls.set(path==='app/hsn'?'gm_master':'gm_settings',path==='app/hsn'?master:settings);if(db)await db.doc(path).set(val);}
+function firm(g){return {...FIRMS[g],...(settings[g]||{})}}
+function renderSettings(){
+  $('fs').innerHTML=Object.keys(FIRMS).map(g=>{const f=firm(g);return `<h3 style="margin:16px 0 8px">${esc(f.name)} <span class="small">${g}</span></h3><div class="grid">`+
+  [['name','Bill header name'],['a1','Address line 1'],['a2','Address line 2'],['series','Busy Series'],['saleType','Busy Sale Type (khaali = L/GST-No Tax)'],['mc','Material Centre']].map(([k,l])=>`<label class="f">${l}<input data-g="${g}" data-k="${k}" value="${esc(f[k])}"></label>`).join('')+'</div>'}).join('');}
+$('savef').onclick=async()=>{for(const i of $('fs').querySelectorAll('input')){(settings[i.dataset.g]=settings[i.dataset.g]||{})[i.dataset.k]=i.value.trim();}
+  try{await saveDoc('app/settings',{firms:settings});$('fmsg').textContent='Saved.';}catch(e){$('fmsg').textContent='Save nahi hua: '+e.message}renderAll();};
+let regEdit=null,regDel=null;
+function renderReg(){const v=Object.values(register).sort((a,b)=>(b.saved||'').localeCompare(a.saved||''));
+  $('reg').innerHTML=v.length?v.map(r=>{const c=esc(r.contract);
+    if(regEdit===r.contract)return `<tr><td>${c}</td><td>${esc(r.firm)}</td><td><input id="re_no" value="${esc(r.billNo)}" style="min-width:110px"></td><td><input id="re_dt" value="${esc(r.date)}" placeholder="dd-mm-yyyy" style="min-width:110px"></td><td class="r"><input id="re_amt" inputmode="decimal" value="${esc(r.total)}" style="min-width:100px;text-align:right"></td><td style="white-space:nowrap"><button data-rs="${c}" style="min-height:36px">Save</button> <button class="alt" data-rc="1" style="min-height:36px">Cancel</button></td></tr>`;
+    if(regDel===r.contract)return `<tr><td>${c}</td><td>${esc(r.firm)}</td><td>${esc(r.billNo)}</td><td>${esc(r.date)}</td><td class="r">${inr(+r.total||0)}</td><td style="white-space:nowrap"><span class="small" style="color:var(--bad)">Pakka delete?</span> <button data-ry="${c}" style="min-height:36px;background:var(--bad);border-color:var(--bad)">Haan</button> <button class="alt" data-rc="1" style="min-height:36px">Nahi</button></td></tr>`;
+    return `<tr><td>${c}</td><td>${esc(r.firm)}</td><td>${esc(r.billNo)}</td><td>${esc(r.date)}</td><td class="r">${inr(+r.total||0)}</td><td style="white-space:nowrap"><button class="alt" data-re2="${c}" style="min-height:36px">Edit</button> <button class="alt" data-rd="${c}" style="min-height:36px">Delete</button></td></tr>`}).join(''):'<tr><td colspan="6" class="small">Abhi koi bill nahi.</td></tr>';}
+async function regWrite(r){register[r.contract]=r;ls.set('gm_register',register);if(db)await db.doc('bills/'+r.contract).set(r);}
+$('reg').addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.re2){regEdit=t.dataset.re2;regDel=null;renderReg();return}
+  if(t.dataset.rd){regDel=t.dataset.rd;regEdit=null;renderReg();return}
+  if(t.dataset.rc){regEdit=regDel=null;renderReg();return}
+  if(t.dataset.rs){const r={...register[t.dataset.rs]};const no=$('re_no').value.trim(),dt=$('re_dt').value.trim(),amt=+$('re_amt').value.replace(/,/g,'');
+    if(!no||!/^\d{2}-\d{2}-\d{4}$/.test(dt)||!(amt>0)){$('regmsg').innerHTML='<p class="msg bad">Bill No., date (dd-mm-yyyy) aur amount sahi bharo.</p>';return}
+    r.billNo=no;r.date=dt;r.total=amt;r.edited=new Date().toISOString();
+    try{await regWrite(r);regEdit=null;renderReg();$('regmsg').innerHTML=`<p class="msg ok">${esc(r.contract)} ka record update ho gaya.</p>`;}catch(err){$('regmsg').innerHTML=`<p class="msg bad">Save nahi hua: ${esc(err.message||err.code)}</p>`}return}
+  if(t.dataset.ry){const c=t.dataset.ry;
+    try{if(db)await db.doc('bills/'+c).delete();delete register[c];ls.set('gm_register',register);regDel=null;
+      bills=bills.filter(b=>b.C.contract!==c);saveBills();renderReg();renderAll();
+      $('regmsg').innerHTML=`<p class="msg ok">${esc(c)} register aur main list dono se hata diya. Dobara bill karna ho to PDF phir upload karo. Busy mein us bill ka voucher bhi delete/modify karna mat bhoolna.</p>`;}
+    catch(err){$('regmsg').innerHTML=`<p class="msg bad">Delete nahi hua: ${esc(err.message||err.code)}</p>`}}});
+// ---------- PDF read
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+async function pdfText(buf){const doc=await pdfjsLib.getDocument({data:buf}).promise;let out='';
+  for(let p=1;p<=doc.numPages;p++){const c=await (await doc.getPage(p)).getTextContent();for(const it of c.items)out+=it.str+(it.hasEOL?'\n':' ');out+='\n';}return out;}
+const drop=$('drop');['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',ev=>handle([...ev.dataTransfer.files]));$('file').onchange=e=>{handle([...e.target.files]);e.target.value=''};
+async function handle(files){
+  files=files.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!files.length)return;
+  const log=[];let added=0;
+  for(const [k,f] of files.entries()){
+    $('st').innerHTML=`<p class="msg warn">PDF padh raha hoon… ${k+1}/${files.length}: ${esc(f.name)}</p>`;
+    let C;try{C=parseGem(await pdfText(new Uint8Array(await f.arrayBuffer())));}catch(e){log.push(['bad',`${f.name}: PDF nahi padh paya (${e.message})`]);continue}
+    if(!C.contract||!C.items.length){log.push(['bad',`${f.name}: GeM contract nahi lag rahi (Contract No. ya items nahi mile).`]);continue}
+    if(!FIRMS[C.sellerGstin]){log.push(['bad',`${f.name}: seller GSTIN ${C.sellerGstin||'nahi mila'} (${C.sellerName}) software mein nahi hai.`]);continue}
+    if(bills.some(b=>b.C.contract===C.contract)){log.push(['warn',`${f.name}: ${C.contract} list mein pehle se hai.`]);continue}
+    const items=C.items.map(it=>{const m=master[key(it.name)];return {name:it.name,qty:it.qty,price:it.price,amount:it.amount,unit:UNITS[it.unit.toLowerCase()]||it.unit,busy:m?.busy||it.name,hsn:m?.hsn||'',why:'',src:m?.hsn?'s':''}});
+    bills.push({id:Date.now()+'_'+k,C,items,bno:'',date:'',ewb:'',trans:'TATA ACE',veh:'PB03BD8541',stn:C.station||'',open:false,done:false});added++;
+    log.push(['ok',`${f.name}: ${C.contract} → ${firm(C.sellerGstin).name}, ${C.items.length} items, ₹${inr(C.total)}`]);
+  }
+  bills.sort((a,b)=>a.C.sellerGstin.localeCompare(b.C.sellerGstin));
+  const firstNew=bills.find(b=>!b.bno&&!b.done);if(firstNew)firstNew.open=true;
+  saveBills();$('st').innerHTML=`<p class="msg ${added?'ok':'warn'}">${added} naye bill jude.</p>`+log.map(([c,t])=>`<p class="msg ${c}" style="font-size:14px">${esc(t)}</p>`).join('');renderAll();
+}
+// ---------- bill logic
+const full=b=>{const n=String(b.bno).replace(/\D/g,'');return n?`${n}/${FY}`:''};
+function problems(b){const p=[];if(!full(b))p.push('Bill No.');if(!b.date)p.push('Date');
+  const miss=b.items.filter(x=>!/^\d{4}(\d{2}){0,2}$/.test(x.hsn)).length;if(miss)p.push(`${miss} HSN`);
+  const lg=b.items.filter(x=>String(x.busy).length>40).length;if(lg)p.push(`${lg} naam 40+ akshar`);
+  if(register[b.C.contract])p.push(`pehle kat chuka (Bill ${register[b.C.contract].billNo})`);
+  if(full(b)&&bills.some(o=>o!==b&&o.C.sellerGstin===b.C.sellerGstin&&full(o)===full(b)))p.push('Bill No. dohraya');
+  return p;}
+function warns(b){const w=[],C=b.C;const diff=Math.round((C.sum-C.total)*100)/100;
+  if(diff)w.push(`Items ka jod ₹${inr(C.sum)}, contract total ₹${inr(C.total)}: PDF check karo.`);
+  for(const it of b.items)if(Math.abs(it.qty*it.price-it.amount)>0.05)w.push(`${it.name}: ${it.qty} × ${it.price} ≠ ${inr(it.amount)}`);
+  if(C.delivery)w.push(`Contract terms mein delivery address alag hai: “${C.delivery}”`);
+  if(b.date){const [y,mo,da]=b.date.split('-').map(Number);const bd=new Date(y,mo-1,da);const p=s=>{const t=Date.parse(s);return isNaN(t)?null:new Date(t)};const fr=p(C.delFrom),to=p(C.delTo);
+    if(fr&&bd<fr)w.push(`Bill date delivery start (${C.delFrom}) se pehle hai.`);if(to&&bd>to)w.push(`Bill date delivery last date (${C.delTo}) ke baad hai.`);if(bd.getDay()===0)w.push('Bill date Sunday hai.');}
+  if(C.total>50000&&!b.ewb.trim())w.push(`₹${inr(C.total)} ka bill (₹50,000 se upar): e-way bill banao aur number daalo.`);
+  return w;}
+function nextNo(g){const n=bills.filter(b=>b.C.sellerGstin===g&&b.bno).map(b=>+String(b.bno).replace(/\D/g,'')).filter(x=>x>0);return n.length?Math.max(...n)+1:''}
+function itemRows(b,bi){return b.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td class="nm"><input data-b="${bi}" data-i="${i}" data-k="busy" maxlength="60" value="${esc(it.busy)}" style="${String(it.busy).length>40?'border-color:var(--bad)':''}">${String(it.busy).length>40?`<span class="why" style="color:var(--bad)">${String(it.busy).length}/40 akshar: chhota karo</span>`:''}</td><td class="r">${it.qty}</td><td>${esc(it.unit)}</td><td class="r">${inr(it.price)}</td><td class="r">${inr(it.amount)}</td><td class="hsn"><input data-b="${bi}" data-i="${i}" data-k="hsn" inputmode="numeric" maxlength="8" value="${esc(it.hsn)}"></td><td>${it.src==='s'?'<span class="tag s">Master se</span>':it.src==='a'?'<span class="tag a">Claude suggestion</span>':it.src==='u'?'<span class="tag a">Aapne bhara</span>':'<span class="tag e">HSN chahiye</span>'}${it.why?`<span class="why">${esc(it.why)}</span>`:''}<a class="why" target="_blank" rel="noopener" href="https://www.google.com/search?q=${esc(encodeURIComponent('HSN code GST India '+it.name))}">Net par HSN check karo ↗</a></td></tr>`).join('')}
+function statusHtml(b){const p=problems(b);return b.done?'<span class="tag s">Excel ban gayi</span>':p.length?`<span class="tag e">Baaki: ${esc(p.join(', '))}</span>`:'<span class="tag s">Ready</span>'}
+function billCard(b,bi){const F=firm(b.C.sellerGstin),C=b.C;const ph=nextNo(C.sellerGstin);
+  return `<details class="bill" data-bi="${bi}" ${b.open?'open':''} style="border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 14px">
+  <summary style="gap:10px;flex-wrap:wrap;padding:6px 0"><b>${bi+1}. ${esc(F.name)}</b><span>${esc(C.office)}</span><span class="small">${esc(C.contract)}</span><b>₹${inr(C.total)}</b><span class="small">${full(b)?esc(full(b))+' · '+esc(fmtD(b.date)):''}</span><span id="tag${bi}">${statusHtml(b)}</span></summary>
+  <div class="grid" style="margin:6px 0 10px">${[['Contract date',C.date],['Consignee address',C.consAddr],['Delivery',`${C.delFrom} se ${C.delTo} tak`]].map(([a,v])=>`<div class="kv"><span>${a}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  <div class="grid">
+  <label class="f">Bill No. (sirf number)${b.autoNo?' <span class="tag a">auto</span>':''}<input data-b="${bi}" data-f="bno" inputmode="numeric" placeholder="${ph?'e.g. '+ph:'e.g. 167'}" value="${esc(b.bno)}"></label>
+  <label class="f">Busy mein jayega<input id="full${bi}" readonly value="${esc(full(b))}"></label>
+  <label class="f">Bill date<input type="date" data-b="${bi}" data-f="date" value="${esc(b.date)}"></label>
+  <label class="f">E-Way Bill No.<input data-b="${bi}" data-f="ewb" value="${esc(b.ewb)}"></label>
+  <label class="f">Transport<input data-b="${bi}" data-f="trans" value="${esc(b.trans)}"></label>
+  <label class="f">Vehicle No.<input data-b="${bi}" data-f="veh" value="${esc(b.veh)}"></label>
+  <label class="f">Station<input data-b="${bi}" data-f="stn" value="${esc(b.stn)}"></label></div>
+  <div id="w${bi}"></div>
+  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>#</th><th>GeM item</th><th>Busy item name</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Amount</th><th>HSN</th><th>Status</th></tr></thead><tbody id="tb${bi}">${itemRows(b,bi)}</tbody></table></div>
+  <div class="row" style="margin-bottom:12px"><button class="alt" data-pdf="${bi}">Bill PDF</button><button class="alt" data-del="${bi}">List se hatao</button><span class="small" id="pm${bi}"></span></div></details>`;}
+function updBill(bi){const b=bills[bi];$('tag'+bi).innerHTML=statusHtml(b);$('full'+bi).value=full(b);
+  const w=warns(b);$('w'+bi).innerHTML=w.map(x=>`<p class="msg warn" style="font-size:14px">${esc(x)}</p>`).join('');renderX();}
+function renderAll(){$('sb').hidden=$('sx').hidden=!bills.length;
+  $('bills').innerHTML=bills.map(billCard).join('');bills.forEach((b,i)=>updBill(i));renderX();}
+function renderX(){const by={};bills.forEach(b=>{(by[b.C.sellerGstin]=by[b.C.sellerGstin]||[]).push(b)});
+  $('xp').innerHTML=Object.entries(by).map(([g,list])=>{const rd=list.filter(b=>!b.done&&!problems(b).length),dn=list.filter(b=>b.done).length,pend=list.length-rd.length-dn;
+    const tot=rd.reduce((a,b)=>a+b.C.total,0),rows=rd.reduce((a,b)=>a+b.items.length,0);
+    return `<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0"><b>${esc(firm(g).name)}</b> <span class="small">${rd.length} ready · ${pend} baaki · ${dn} ho gaye</span><div class="small">${rd.map(b=>esc(full(b))).join(', ')||'Koi bill ready nahi'}${rd.length?` · ${rows} rows · ₹${inr(tot)}`:''}</div>
+    <div class="row"><button data-x="${esc(g)}" ${rd.length?'':'disabled'}>${esc(firm(g).name)}: Busy Excel (${rd.length} bills)</button>${dn?`<button class="alt" data-re="${esc(g)}">Ho gaye bills ki Excel dobara</button><button class="alt" data-clr="${esc(g)}">Ho gaye bills list se hatao</button>`:''}</div></div>`}).join('');}
+// ---------- events
+$('bills').addEventListener('input',e=>{const t=e.target,bi=+t.dataset.b;if(t.dataset.b==null||!t.dataset.f)return;const b=bills[bi];b[t.dataset.f]=t.value;b.done=false;
+  if(t.dataset.f==='bno'){b.autoNo=false;const n=+String(t.value).replace(/\D/g,'');
+    if(n>0){let k=1;for(let j=bi+1;j<bills.length;j++){const o=bills[j];if(o.C.sellerGstin!==b.C.sellerGstin||o.done)continue;if(o.bno&&!o.autoNo)break;o.bno=String(n+k);o.autoNo=true;k++;
+      const inp=document.querySelector(`#bills input[data-b="${j}"][data-f="bno"]`);if(inp)inp.value=o.bno;updBill(j);}}
+    bills.forEach((_,i)=>{$('tag'+i).innerHTML=statusHtml(bills[i])});}
+  saveBills();updBill(bi);});
+$('bills').addEventListener('change',e=>{const t=e.target,bi=t.dataset.b,i=t.dataset.i;if(bi==null||i==null)return;const it=bills[bi].items[i];it[t.dataset.k]=t.value.trim();if(t.dataset.k==='hsn')it.src=it.hsn?'u':'';bills[bi].done=false;saveBills();setTimeout(()=>{$('tb'+bi).innerHTML=itemRows(bills[bi],bi);updBill(+bi)},0);});
+$('bills').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bi!=null){bills[d.dataset.bi].open=d.open;saveBills();}},true);
+$('bills').addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.del!=null){bills.splice(+t.dataset.del,1);saveBills();renderAll();return}
+  if(t.dataset.pdf!=null){const bi=+t.dataset.pdf,b=bills[bi];if(problems(b).filter(x=>!/pehle kat/.test(x)).length){$('pm'+bi).textContent='Pehle Bill No., date aur HSN poore karo.';return}
+    try{const blob=makePdf(b);$('pm'+bi).textContent=await give(`${firm(b.C.sellerGstin).name.split(' ')[0]}_Bill_${String(b.bno).replace(/\D/g,'')}_${b.C.contract}.pdf`,blob,$('pm'+bi))?'PDF save ho gaya.':''}catch(err){$('pm'+bi).textContent='PDF error: '+err.message}}});
+let clrAsk=false;$('clrall').onclick=()=>{if(!clrAsk){clrAsk=true;$('clrall').textContent='Pakka? Dobara dabao';setTimeout(()=>{clrAsk=false;$('clrall').textContent='Poori list khaali karo'},4000);return}
+  clrAsk=false;bills=[];saveBills();$('st').innerHTML='<p class="msg ok">List khaali ho gayi. Register ka record waisa hi hai.</p>';renderAll();$('clrall').textContent='Poori list khaali karo';};
+$('setall').onclick=()=>{const d=$('alldate').value;if(!d)return;bills.forEach(b=>{if(!b.date&&!b.done)b.date=d});saveBills();renderAll();};
+// ---------- HSN via Claude (all bills)
+$('ai').onclick=async()=>{const todo={};bills.forEach(b=>b.items.forEach(it=>{if(!it.hsn)todo[key(it.name)]=it.name}));const names=Object.values(todo);
+  if(!names.length){$('aimsg').textContent='Sab items ka HSN bhara hua hai.';return}
+  const sample=await claude.use('sample');if(!sample){$('aimsg').textContent='Claude suggestion is view mein available nahi. HSN khud bharo.';return}
+  $('ai').disabled=true;$('aimsg').textContent=`Claude ${names.length} items ka HSN dhoondh raha hai…`;
+  const prompt=`You are an Indian GST expert. For each goods item supplied by a Punjab trader to the Indian Army via GeM, give the most appropriate 4-digit HSN code under the Indian Customs Tariff / GST HSN classification. Reply with ONLY a JSON array, no other text: [{"i":<index>,"hsn":"<4 digits>","reason":"<max 8 words: chapter heading description>"}].\nItems:\n`+names.map((n,i)=>`${i}: ${n}`).join('\n');
+  try{const r=await sample(prompt,{modelTier:'default'});const t=r.text||'';const a=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));const got={};
+    for(const x of a){const n=names[+x.i];if(n&&/^\d{4,8}$/.test(String(x.hsn)))got[key(n)]={hsn:String(x.hsn),why:String(x.reason||'').slice(0,80)};}
+    bills.forEach(b=>b.items.forEach(it=>{const g=got[key(it.name)];if(!it.hsn&&g){it.hsn=g.hsn;it.why=g.why;it.src='a'}}));
+    $('aimsg').textContent='Suggestion aa gaye. Peele wale check karke "master mein save" karo.';}
+  catch(e){$('aimsg').textContent=e.code==='not_granted'?'Claude ki permission nahi mili.':'Suggestion nahi aaya: '+(e.message||e.code);}
+  $('ai').disabled=false;saveBills();renderAll();};
+$('savem').onclick=async()=>{let n=0;bills.forEach(b=>b.items.forEach(it=>{if(/^\d{4,8}$/.test(it.hsn)&&String(it.busy).length<=40){master[key(it.name)]={gem:it.name,busy:it.busy,hsn:it.hsn,unit:it.unit};if(it.src!=='s')n++;it.src='s';}}));
+  try{await saveDoc('app/hsn',{items:master});$('aimsg').textContent=`${n} naye/updated item master mein save.`;}catch(e){$('aimsg').textContent='Save nahi hua: '+e.message}saveBills();renderAll();};
+function words(num){const o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const w2=x=>x<20?o[x]:t[Math.floor(x/10)]+(x%10?' '+o[x%10]:''),w3=x=>(x>=100?o[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?w2(x%100):'');
+  let n=Math.floor(num),p=Math.round((num-n)*100),s=[];for(const [d,nm] of [[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']]){if(n>=d){s.push(w3(Math.floor(n/d))+' '+nm);n%=d}}if(n)s.push(w3(n));
+  return 'Rupees '+(s.join(' ')||'Zero')+(p?' and '+w2(p)+' Paise':'')+' Only';}
+// ---------- save helpers
+async function give(filename,blob,box){const out=box||$('gmsg');let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+  if(!dl){out.innerHTML='<p class="msg bad">Is view mein download allowed nahi. Artifact ko claude.ai par poore page par ya Claude desktop app mein kholo.</p>';return false}
+  try{await dl.save({filename,data:blob});return true}
+  catch(e){const c=e&&e.code;out.innerHTML=`<p class="msg bad">Download nahi hua (${esc(c||'')}): ${esc(c==='declined'?'save window cancel ho gayi. Dobara dabao aur Save karo.':c==='rate_limited'?'ek save window pehle se khuli hai.':(e&&e.message)||'unknown')}</p>`;return false}}
+async function remember(b){const r={contract:b.C.contract,firm:firm(b.C.sellerGstin).name,billNo:full(b),date:fmtD(b.date),total:b.C.total,saved:new Date().toISOString()};
+  register[b.C.contract]=r;ls.set('gm_register',register);if(db){try{await db.doc('bills/'+b.C.contract).set(r)}catch(e){}}}
+// ---------- Excel (Busy "Bill Gems" format)
+const XH=['Series','Date','Vch/Bill No','Sale Type','Party Name','Material Centre','Narration','Item Name','Item Description','Qty','Unit','Price','Amount','Transport','Vehicle No','Station','E-Way Bill No'];
+function rowsOf(b){const F=firm(b.C.sellerGstin);return b.items.map(it=>[F.series,fmtD(b.date),full(b),F.saleType||'L/GST-No Tax',b.C.office,F.mc,`GeM Contract No. ${b.C.contract} dt. ${b.C.date}`,it.busy,'',it.qty,it.unit,it.price,it.amount,b.trans,b.veh,b.stn,b.ewb]);}
+function makeXlsx(list){const wb=XLSX.utils.book_new();const all=list.flatMap(rowsOf);
+  const ws=XLSX.utils.aoa_to_sheet([XH,...all]);ws['!cols']=[8,11,13,14,22,13,44,40,14,8,7,10,12,11,13,11,15].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Sales Import');
+  const seen={},mr=[];list.forEach(b=>b.items.forEach(it=>{const k=key(it.busy);if(!seen[k]){seen[k]=1;mr.push([it.busy,it.unit,it.hsn])}}));
+  const m=XLSX.utils.aoa_to_sheet([['Item Name','Unit','HSN Code'],...mr]);m['!cols']=[{wch:44},{wch:8},{wch:12}];XLSX.utils.book_append_sheet(wb,m,'Item Master HSN');
+  let r=2;const ck=[['Check (import mat karo)'],['Bill No.','Date','Party','Contract','Items','Total','Rows']];
+  for(const b of list){ck.push([full(b),fmtD(b.date),b.C.office,b.C.contract,b.items.length,b.C.total,`${r}-${r+b.items.length-1}`]);r+=b.items.length;}
+  ck.push([],['Busy: Sheet No.',1],['Starting Row',2],['Ending Row',all.length+1],['Grand Total',list.reduce((a,b)=>a+b.C.total,0)]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ck),'Check');
+  return {blob:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),n:all.length};}
+$('xp').addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.clr){bills=bills.filter(b=>!(b.C.sellerGstin===t.dataset.clr&&b.done));saveBills();renderAll();return}
+  if(t.dataset.re){const g=t.dataset.re,list=bills.filter(b=>b.C.sellerGstin===g&&b.done);list.sort((a,b)=>(+String(a.bno).replace(/\D/g,''))-(+String(b.bno).replace(/\D/g,'')));
+    try{const x=makeXlsx(list);if(await give(`${firm(g).name.split(' ')[0]}_Busy_${list.length}bills_dobara.xlsx`,x.blob))$('gmsg').innerHTML=`<p class="msg ok">Dobara Excel: ${list.length} bills, ${x.n} rows. Sheet 1, Row 2 se ${x.n+1}.</p>`;}catch(err){$('gmsg').innerHTML=`<p class="msg bad">Excel error: ${esc(err.message||err)}</p>`}return}
+  if(!t.dataset.x)return;const g=t.dataset.x;const list=bills.filter(b=>b.C.sellerGstin===g&&!b.done&&!problems(b).length);if(!list.length)return;
+  list.sort((a,b)=>(+String(a.bno).replace(/\D/g,''))-(+String(b.bno).replace(/\D/g,'')));
+  try{$('gmsg').innerHTML='<p class="msg warn">Excel ban rahi hai… save window aaye to Save karo.</p>';const x=makeXlsx(list);const nos=list.map(b=>String(b.bno).replace(/\D/g,''));
+    const nm=`${firm(g).name.split(' ')[0]}_Busy_${list.length}bills_${nos[0]}-${nos[nos.length-1]}.xlsx`;
+    if(await give(nm,x.blob)){for(const b of list){b.done=true;await remember(b)}saveBills();renderReg();renderAll();
+      $('gmsg').innerHTML=`<p class="msg ok">${esc(firm(g).name)}: ${list.length} bills (${esc(list.map(full).join(', '))}), ${x.n} rows. Busy mein: <b>Sheet No. 1, Starting Row 2, Ending Row ${x.n+1}</b>.</p>`;}}
+  catch(err){$('gmsg').innerHTML=`<p class="msg bad">Excel error: ${esc(err.message||err)}</p>`}});
+// ---------- PDF (Busy Bill of Supply layout)
+function makePdf(b){const F=firm(b.C.sellerGstin);b.full=full(b);
+const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});const f=.9;
+  const T=(x,y,s,st='normal',sz=8,al='left')=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.text(String(s),x*f,y*f,{align:al})};const L=(a,b,c,d)=>doc.line(a*f,b*f,c*f,d*f);
+  doc.setLineWidth(.6);doc.rect(17*f,18*f,617*f,810*f);[102,183,287,670,697,722].forEach(y=>L(17,y,634,y));L(322,102,322,287);L(17,330,634,330);[49,309,367,423,468,546].forEach(x=>L(x,287,x,670));L(292,722,292,828);
+  T(21,31,'GSTIN  :  '+b.C.sellerGstin,'bold',8.5);T(630,31,'Original Copy','italic',8,'right');
+  T(325,45,'BILL OF SUPPLY','bold',9.5,'center');const tw=doc.getTextWidth('BILL OF SUPPLY')/f;L(325-tw/2,47,325+tw/2,47);
+  T(325,65,F.name,'bold',17,'center');T(325,78,F.a1,'normal',8,'center');T(325,91,F.a2,'normal',8,'center');T(325,100,'Composition taxable person, not eligible to collect tax on supplies','italic',6.5,'center');
+  [['Invoice No.',b.full],['Dated',fmtD(b.date)],['Place of Supply','Punjab (03)'],['Reverse Charge','N'],['GR/RR No.','']].forEach(([k,v],i)=>{const y=118+i*13.3;T(21,y,k);T(116,y,':');T(130,y,v)});
+  [['Transport',b.trans],['Vehicle No.',b.veh],['Station',b.stn],['E-Way Bill No.',b.ewb]].forEach(([k,v],i)=>{const y=118+i*13.3;T(326,y,k);T(421,y,':');T(435,y,v)});
+  doc.setFont('helvetica','normal');doc.setFontSize(8);const addr=doc.splitTextToSize(b.C.consAddr,255).slice(0,3);
+  for(const [x0,lab] of [[21,'Billed to    :'],[326,'Shipped to  :']]){T(x0,198,lab,'bolditalic',8.5);T(x0,211,b.C.office);addr.forEach((l,i)=>T(x0,224+i*13.3,l));T(x0,277,'GSTIN / UIN');T(x0+95,277,':')}
+  T(21,265,`GeM Contract No. : ${b.C.contract} dt. ${b.C.date}`,'bold',7.5);
+  T(23,303,'S.N.','bold',8.5);T(53,303,'Description of Goods','bold',8.5);T(313,303,'HSN/SAC','bold',8.5);T(313,316,'Code','bold',8.5);T(419,303,'Qty.','bold',8.5,'right');T(426,303,'Unit','bold',8.5);T(540,303,'Price','bold',8.5,'right');T(630,303,'Amount(Rs.)','bold',8.5,'right');
+  let y=343,tq=0,ta=0;doc.setFontSize(8.5);
+  for(const [n,it] of b.items.entries()){doc.setFont('helvetica','normal');doc.setFontSize(8.5);const ls_=doc.splitTextToSize(it.busy,228);
+    T(43,y,(n+1)+'.','normal',8.5,'right');ls_.forEach((l,j)=>T(53,y+j*11,l,'normal',8.5));T(313,y,it.hsn);T(419,y,it.qty.toFixed(2),'normal',8.5,'right');T(426,y,it.unit);T(540,y,inr(it.price),'normal',8.5,'right');T(630,y,inr(it.amount),'normal',8.5,'right');
+    y+=13.3+(ls_.length-1)*11;tq+=it.qty;ta+=it.amount;}
+  if(y>670)console.warn('long table');
+  T(352,688,'Grand Total','bold',8.5,'right');T(419,688,tq.toFixed(2),'bold',8.5,'right');T(630,688,'Rs. '+inr(ta),'bold',9,'right');
+  T(21,714,words(Math.round(ta*100)/100),'bold',8.5);T(21,737,'Terms & Conditions','bold',6.8);L(21,739,97,739);
+  ['E.& O.E.','1. Goods once sold will not be taken back.','2. Interest @ 18% p.a. will be charged if the payment','is not made with in the stipulated time.',"3. Subject to 'Punjab' Jurisdiction only."].forEach((s,i)=>T(21,750+i*13,s,'normal',7));
+  T(295,737,"Receiver's Signature",'bold',6.8);T(386,737,':');T(622,779,'for '+F.name,'bold',8.5,'right');T(622,819,'Authorised Signatory','bold',8.5,'right');
+    return doc.output('blob');}
+load();
+}
+
+</script>
+<script>
+{const $=id=>document.getElementById(id);
+if(window.GM_STANDALONE){const ai=$('ai');if(ai)ai.hidden=true;}else{const bk=$('bk');if(bk)bk.hidden=true;}
+$('bkx').onclick=()=>{const d={};['gm_master','gm_settings','gm_register','gm_bills'].forEach(k=>{try{d[k]=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}});
+  const b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='GeM_Busy_backup_'+new Date().toLocaleDateString('en-GB').replace(/\//g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();$('bkm').textContent='Backup download ho gaya.'};
+$('bki').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());let n=0;for(const k of ['gm_master','gm_settings','gm_register','gm_bills'])if(d[k]!=null){localStorage.setItem(k,JSON.stringify(d[k]));n++}$('bkm').textContent=n+' cheezein restore hui. Page reload ho raha hai…';setTimeout(()=>location.reload(),800)}catch(err){$('bkm').textContent='Galat file: '+err.message}};}
+</script>
+</body></html>
