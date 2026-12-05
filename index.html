@@ -128,8 +128,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FY='2026-27';
 const FIRMS={
- '03AKXPN5534B1Z5':{name:'PAHUJA ENTERPRISES.',a1:'MCB-Z109870, SHOP NO. 5246,, SADAR BAZAAR',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'',mc:'Main Store'},
- '03JKPPK9951N1Z5':{name:'RAJBHOG TRADING CO.',a1:'1426, ST. NO. 1, NAI BASTI',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'',mc:'Main Store'}};
+ '03AKXPN5534B1Z5':{name:'PAHUJA ENTERPRISES.',a1:'MCB-Z109870, SHOP NO. 5246,, SADAR BAZAAR',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'Local-Exempt',mc:'Main Store'},
+ '03JKPPK9951N1Z5':{name:'RAJBHOG TRADING CO.',a1:'1426, ST. NO. 1, NAI BASTI',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'L/GST-No Tax',mc:'Main Store'}};
 const UNITS={pcs:'Pcs.',pc:'Pcs.',nos:'NOS',no:'NOS',pkts:'PACKET',pkt:'PACKET',packet:'PACKET',mtr:'Mtr.',mtrs:'Mtr.',kg:'Kg.',kgs:'Kg.',ltr:'Ltr.',box:'Box',set:'Set',pair:'Pair',sqft:'Sqft'};
 const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
 const inr=x=>{const n=Math.abs(x),[i,d]=n.toFixed(2).split('.');let h=i.slice(-3),r=i.slice(0,-3);while(r.length>2){h=r.slice(-2)+','+h;r=r.slice(0,-2)}return (x<0?'-':'')+(r?r+','+h:h)+'.'+d};
@@ -153,7 +153,7 @@ async function saveDoc(path,val){ls.set(path==='app/hsn'?'gm_master':'gm_setting
 function firm(g){return {...FIRMS[g],...(settings[g]||{})}}
 function renderSettings(){
   $('fs').innerHTML=Object.keys(FIRMS).map(g=>{const f=firm(g);return `<h3 style="margin:16px 0 8px">${esc(f.name)} <span class="small">${g}</span></h3><div class="grid">`+
-  [['name','Bill header name'],['a1','Address line 1'],['a2','Address line 2'],['series','Busy Series'],['saleType','Busy Sale Type (khaali = L/GST-No Tax)'],['mc','Material Centre']].map(([k,l])=>`<label class="f">${l}<input data-g="${g}" data-k="${k}" value="${esc(f[k])}"></label>`).join('')+'</div>'}).join('');}
+  [['name','Bill header name'],['a1','Address line 1'],['a2','Address line 2'],['series','Busy Series'],['saleType','Busy Sale Type (Pahuja: Local-Exempt, Rajbhog: L/GST-No Tax)'],['mc','Material Centre']].map(([k,l])=>`<label class="f">${l}<input data-g="${g}" data-k="${k}" value="${esc(f[k])}"></label>`).join('')+'</div>'}).join('');}
 $('savef').onclick=async()=>{for(const i of $('fs').querySelectorAll('input')){(settings[i.dataset.g]=settings[i.dataset.g]||{})[i.dataset.k]=i.value.trim();}
   try{await saveDoc('app/settings',{firms:settings});$('fmsg').textContent='Saved.';}catch(e){$('fmsg').textContent='Save nahi hua: '+e.message}renderAll();};
 let regEdit=null,regDel=null;
@@ -286,7 +286,7 @@ async function remember(b){const r={contract:b.C.contract,firm:firm(b.C.sellerGs
   register[b.C.contract]=r;ls.set('gm_register',register);if(db){try{await db.doc('bills/'+b.C.contract).set(r)}catch(e){}}}
 // ---------- Excel (Busy "Bill Gems" format)
 const XH=['Series','Date','Vch/Bill No','Sale Type','Party Name','Material Centre','Narration','Item Name','Item Description','Qty','Unit','Price','Amount','Transport','Vehicle No','Station','E-Way Bill No'];
-function rowsOf(b){const F=firm(b.C.sellerGstin);return b.items.map(it=>[F.series,fmtD(b.date),full(b),F.saleType||'L/GST-No Tax',b.C.office,F.mc,`GeM Contract No. ${b.C.contract} dt. ${b.C.date}`,it.busy,'',it.qty,it.unit,it.price,it.amount,b.trans,b.veh,b.stn,b.ewb]);}
+function rowsOf(b){const F=firm(b.C.sellerGstin);return b.items.map(it=>[F.series,fmtD(b.date),full(b),F.saleType||FIRMS[b.C.sellerGstin].saleType,b.C.office,F.mc,`GeM Contract No. ${b.C.contract} dt. ${b.C.date}`,it.busy,'',it.qty,it.unit,it.price,it.amount,b.trans,b.veh,b.stn,b.ewb]);}
 function makeXlsx(list){const wb=XLSX.utils.book_new();const all=list.flatMap(rowsOf);
   const ws=XLSX.utils.aoa_to_sheet([XH,...all]);ws['!cols']=[8,11,13,14,22,13,44,40,14,8,7,10,12,11,13,11,15].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Sales Import');
   const seen={},mr=[];list.forEach(b=>b.items.forEach(it=>{const k=key(it.busy);if(!seen[k]){seen[k]=1;mr.push([it.busy,it.unit,it.hsn])}}));
