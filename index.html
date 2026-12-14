@@ -289,8 +289,8 @@ const XH=['Series','Date','Vch/Bill No','Sale Type','Party Name','Material Centr
 function rowsOf(b){const F=firm(b.C.sellerGstin);return b.items.map(it=>[F.series,fmtD(b.date),full(b),F.saleType||FIRMS[b.C.sellerGstin].saleType,b.C.office,F.mc,`GeM Contract No. ${b.C.contract} dt. ${b.C.date}`,it.busy,'',it.qty,it.unit,it.price,it.amount,b.trans,b.veh,b.stn,b.ewb]);}
 function makeXlsx(list){const wb=XLSX.utils.book_new();const all=list.flatMap(rowsOf);
   const ws=XLSX.utils.aoa_to_sheet([XH,...all]);ws['!cols']=[8,11,13,14,22,13,44,40,14,8,7,10,12,11,13,11,15].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Sales Import');
-  const seen={},mr=[];list.forEach(b=>b.items.forEach(it=>{const k=key(it.busy);if(!seen[k]){seen[k]=1;mr.push([it.busy,it.unit,it.hsn])}}));
-  const m=XLSX.utils.aoa_to_sheet([['Item Name','Unit','HSN Code'],...mr]);m['!cols']=[{wch:44},{wch:8},{wch:12}];XLSX.utils.book_append_sheet(wb,m,'Item Master HSN');
+  const seen={},mr=[];list.forEach(b=>b.items.forEach(it=>{const k=key(it.busy);if(!seen[k]){seen[k]=1;mr.push([it.busy,it.busy,'General',it.unit,it.hsn])}}));
+  const m=XLSX.utils.aoa_to_sheet([['Item Name','Print Name','Parent Group','Main Unit','HSN Code'],...mr]);m['!cols']=[{wch:44},{wch:44},{wch:14},{wch:10},{wch:12}];XLSX.utils.book_append_sheet(wb,m,'Item Master HSN');
   let r=2;const ck=[['Check (import mat karo)'],['Bill No.','Date','Party','Contract','Items','Total','Rows']];
   for(const b of list){ck.push([full(b),fmtD(b.date),b.C.office,b.C.contract,b.items.length,b.C.total,`${r}-${r+b.items.length-1}`]);r+=b.items.length;}
   ck.push([],['Busy: Sheet No.',1],['Starting Row',2],['Ending Row',all.length+1],['Grand Total',list.reduce((a,b)=>a+b.C.total,0)]);
