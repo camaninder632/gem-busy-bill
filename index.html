@@ -130,7 +130,11 @@ const FY='2026-27';
 const FIRMS={
  '03AKXPN5534B1Z5':{name:'PAHUJA ENTERPRISES.',a1:'MCB-Z109870, SHOP NO. 5246,, SADAR BAZAAR',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'Local-Exempt',mc:'Main Store'},
  '03JKPPK9951N1Z5':{name:'RAJBHOG TRADING CO.',a1:'1426, ST. NO. 1, NAI BASTI',a2:'BATHINDA, PUNJAB',series:'Main',saleType:'L/GST-No Tax',mc:'Main Store'}};
-const UNITS={pcs:'Pcs.',pc:'Pcs.',nos:'NOS',no:'NOS',pkts:'PACKET',pkt:'PACKET',packet:'PACKET',mtr:'Mtr.',mtrs:'Mtr.',kg:'Kg.',kgs:'Kg.',ltr:'Ltr.',box:'Box',set:'Set',pair:'Pair',sqft:'Sqft'};
+const UNITS={pcs:'Pcs.',pc:'Pcs.',piece:'Pcs.',pieces:'Pcs.',nos:'NOS',no:'NOS',number:'NOS',pkts:'PACKET',pkt:'PACKET',packet:'PACKET',packets:'PACKET',mtr:'Metre',mtrs:'Metre',meter:'Metre',metre:'Metre',m:'Metre',kg:'Kgs.',kgs:'Kgs.',kilogram:'Kgs.',ltr:'Ltr',ltrs:'Ltr',litre:'Ltr',liter:'Ltr',box:'Box',set:'Set',sets:'Set',pair:'Pair',sqft:'Sqft',ream:'REAM',reams:'REAM',gm:'Gm',gms:'Gm',gram:'Gm',grams:'Gm',gr:'Gm',fit:'Fit',fits:'Fit',feet:'Fit',ft:'Fit',container:'CONTAINER',containers:'CONTAINER',bottle:'NOS',bottles:'NOS',each:'NOS',unit:'NOS',units:'NOS',sqm:'Sqft'};
+const DEF_UNITS='NOS, Pcs., Kgs., PACKET, REAM, Ltr, Metre, Sqft, Set, CONTAINER';
+function normU(u){u=String(u||'').trim();const k=u.toLowerCase().replace(/[.\s]/g,'');return UNITS[k]||u;}
+function busyUnits(g){return String(firm(g).units||DEF_UNITS).split(',').map(x=>x.trim()).filter(Boolean);}
+function unitOk(g,u){return busyUnits(g).includes(String(u).trim());}
 const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
 const inr=x=>{const n=Math.abs(x),[i,d]=n.toFixed(2).split('.');let h=i.slice(-3),r=i.slice(0,-3);while(r.length>2){h=r.slice(-2)+','+h;r=r.slice(0,-2)}return (x<0?'-':'')+(r?r+','+h:h)+'.'+d};
 const fmtD=d=>d?d.split('-').reverse().join('-'):'';
@@ -153,7 +157,7 @@ async function saveDoc(path,val){ls.set(path==='app/hsn'?'gm_master':'gm_setting
 function firm(g){return {...FIRMS[g],...(settings[g]||{})}}
 function renderSettings(){
   $('fs').innerHTML=Object.keys(FIRMS).map(g=>{const f=firm(g);return `<h3 style="margin:16px 0 8px">${esc(f.name)} <span class="small">${g}</span></h3><div class="grid">`+
-  [['name','Bill header name'],['a1','Address line 1'],['a2','Address line 2'],['series','Busy Series'],['saleType','Busy Sale Type (Pahuja: Local-Exempt, Rajbhog: L/GST-No Tax)'],['mc','Material Centre']].map(([k,l])=>`<label class="f">${l}<input data-g="${g}" data-k="${k}" value="${esc(f[k])}"></label>`).join('')+'</div>'}).join('');}
+  [['name','Bill header name'],['a1','Address line 1'],['a2','Address line 2'],['series','Busy Series'],['saleType','Busy Sale Type (Pahuja: Local-Exempt, Rajbhog: L/GST-No Tax)'],['mc','Material Centre'],['units','Busy mein bane Units (comma se alag, spelling bilkul Busy jaisi)']].map(([k,l])=>`<label class="f">${l}<input data-g="${g}" data-k="${k}" value="${esc(k==='units'?(f.units||DEF_UNITS):f[k])}"></label>`).join('')+'</div>'}).join('');}
 $('savef').onclick=async()=>{for(const i of $('fs').querySelectorAll('input')){(settings[i.dataset.g]=settings[i.dataset.g]||{})[i.dataset.k]=i.value.trim();}
   try{await saveDoc('app/settings',{firms:settings});$('fmsg').textContent='Saved.';}catch(e){$('fmsg').textContent='Save nahi hua: '+e.message}renderAll();};
 let regEdit=null,regDel=null;
@@ -192,7 +196,7 @@ async function handle(files){
     if(!C.contract||!C.items.length){log.push(['bad',`${f.name}: GeM contract nahi lag rahi (Contract No. ya items nahi mile).`]);continue}
     if(!FIRMS[C.sellerGstin]){log.push(['bad',`${f.name}: seller GSTIN ${C.sellerGstin||'nahi mila'} (${C.sellerName}) software mein nahi hai.`]);continue}
     if(bills.some(b=>b.C.contract===C.contract)){log.push(['warn',`${f.name}: ${C.contract} list mein pehle se hai.`]);continue}
-    const items=C.items.map(it=>{const m=master[key(it.name)];return {name:it.name,qty:it.qty,price:it.price,amount:it.amount,unit:UNITS[it.unit.toLowerCase()]||it.unit,busy:m?.busy||it.name,hsn:m?.hsn||'',why:'',src:m?.hsn?'s':''}});
+    const items=C.items.map(it=>{const m=master[key(it.name)];return {name:it.name,qty:it.qty,price:it.price,amount:it.amount,unit:normU(m?.unit||it.unit),busy:m?.busy||it.name,hsn:m?.hsn||'',why:'',src:m?.hsn?'s':''}});
     bills.push({id:Date.now()+'_'+k,C,items,bno:'',date:'',ewb:'',trans:'TATA ACE',veh:'PB03BD8541',stn:C.station||'',open:false,done:false});added++;
     log.push(['ok',`${f.name}: ${C.contract} → ${firm(C.sellerGstin).name}, ${C.items.length} items, ₹${inr(C.total)}`]);
   }
@@ -205,6 +209,7 @@ const full=b=>{const n=String(b.bno).replace(/\D/g,'');return n?`${n}/${FY}`:''}
 function problems(b){const p=[];if(!full(b))p.push('Bill No.');if(!b.date)p.push('Date');
   const miss=b.items.filter(x=>!/^\d{4}(\d{2}){0,2}$/.test(x.hsn)).length;if(miss)p.push(`${miss} HSN`);
   const lg=b.items.filter(x=>String(x.busy).length>40).length;if(lg)p.push(`${lg} naam 40+ akshar`);
+  const bu=[...new Set(b.items.filter(x=>!unitOk(b.C.sellerGstin,x.unit)).map(x=>x.unit||'(khaali)'))];if(bu.length)p.push(`Unit Busy mein nahi: ${bu.join(', ')}`);
   if(register[b.C.contract])p.push(`pehle kat chuka (Bill ${register[b.C.contract].billNo})`);
   if(full(b)&&bills.some(o=>o!==b&&o.C.sellerGstin===b.C.sellerGstin&&full(o)===full(b)))p.push('Bill No. dohraya');
   return p;}
@@ -217,7 +222,7 @@ function warns(b){const w=[],C=b.C;const diff=Math.round((C.sum-C.total)*100)/10
   if(C.total>50000&&!b.ewb.trim())w.push(`₹${inr(C.total)} ka bill (₹50,000 se upar): e-way bill banao aur number daalo.`);
   return w;}
 function nextNo(g){const n=bills.filter(b=>b.C.sellerGstin===g&&b.bno).map(b=>+String(b.bno).replace(/\D/g,'')).filter(x=>x>0);return n.length?Math.max(...n)+1:''}
-function itemRows(b,bi){return b.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td class="nm"><input data-b="${bi}" data-i="${i}" data-k="busy" maxlength="60" value="${esc(it.busy)}" style="${String(it.busy).length>40?'border-color:var(--bad)':''}">${String(it.busy).length>40?`<span class="why" style="color:var(--bad)">${String(it.busy).length}/40 akshar: chhota karo</span>`:''}</td><td class="r">${it.qty}</td><td>${esc(it.unit)}</td><td class="r">${inr(it.price)}</td><td class="r">${inr(it.amount)}</td><td class="hsn"><input data-b="${bi}" data-i="${i}" data-k="hsn" inputmode="numeric" maxlength="8" value="${esc(it.hsn)}"></td><td>${it.src==='s'?'<span class="tag s">Master se</span>':it.src==='a'?'<span class="tag a">Claude suggestion</span>':it.src==='u'?'<span class="tag a">Aapne bhara</span>':'<span class="tag e">HSN chahiye</span>'}${it.why?`<span class="why">${esc(it.why)}</span>`:''}<a class="why" target="_blank" rel="noopener" href="https://www.google.com/search?q=${esc(encodeURIComponent('HSN code GST India '+it.name))}">Net par HSN check karo ↗</a></td></tr>`).join('')}
+function itemRows(b,bi){return b.items.map((it,i)=>`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td class="nm"><input data-b="${bi}" data-i="${i}" data-k="busy" maxlength="60" value="${esc(it.busy)}" style="${String(it.busy).length>40?'border-color:var(--bad)':''}">${String(it.busy).length>40?`<span class="why" style="color:var(--bad)">${String(it.busy).length}/40 akshar: chhota karo</span>`:''}</td><td class="r">${it.qty}</td><td><input data-b="${bi}" data-i="${i}" data-k="unit" list="ul${bi}" value="${esc(it.unit)}" style="width:90px;${unitOk(b.C.sellerGstin,it.unit)?'':'border-color:var(--bad)'}">${unitOk(b.C.sellerGstin,it.unit)?'':'<span class="why" style="color:var(--bad)">Busy mein yeh unit nahi: list se chuno, ya Busy mein bana ke Firm settings mein add karo</span>'}${i===0?`<datalist id="ul${bi}">${busyUnits(b.C.sellerGstin).map(u=>`<option value="${esc(u)}">`).join('')}</datalist>`:''}</td><td class="r">${inr(it.price)}</td><td class="r">${inr(it.amount)}</td><td class="hsn"><input data-b="${bi}" data-i="${i}" data-k="hsn" inputmode="numeric" maxlength="8" value="${esc(it.hsn)}"></td><td>${it.src==='s'?'<span class="tag s">Master se</span>':it.src==='a'?'<span class="tag a">Claude suggestion</span>':it.src==='u'?'<span class="tag a">Aapne bhara</span>':'<span class="tag e">HSN chahiye</span>'}${it.why?`<span class="why">${esc(it.why)}</span>`:''}<a class="why" target="_blank" rel="noopener" href="https://www.google.com/search?q=${esc(encodeURIComponent('HSN code GST India '+it.name))}">Net par HSN check karo ↗</a></td></tr>`).join('')}
 function statusHtml(b){const p=problems(b);return b.done?'<span class="tag s">Excel ban gayi</span>':p.length?`<span class="tag e">Baaki: ${esc(p.join(', '))}</span>`:'<span class="tag s">Ready</span>'}
 function billCard(b,bi){const F=firm(b.C.sellerGstin),C=b.C;const ph=nextNo(C.sellerGstin);
   return `<details class="bill" data-bi="${bi}" ${b.open?'open':''} style="border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 14px">
@@ -250,7 +255,7 @@ $('bills').addEventListener('input',e=>{const t=e.target,bi=+t.dataset.b;if(t.da
       const inp=document.querySelector(`#bills input[data-b="${j}"][data-f="bno"]`);if(inp)inp.value=o.bno;updBill(j);}}
     bills.forEach((_,i)=>{$('tag'+i).innerHTML=statusHtml(bills[i])});}
   saveBills();updBill(bi);});
-$('bills').addEventListener('change',e=>{const t=e.target,bi=t.dataset.b,i=t.dataset.i;if(bi==null||i==null)return;const it=bills[bi].items[i];it[t.dataset.k]=t.value.trim();if(t.dataset.k==='hsn')it.src=it.hsn?'u':'';bills[bi].done=false;saveBills();setTimeout(()=>{$('tb'+bi).innerHTML=itemRows(bills[bi],bi);updBill(+bi)},0);});
+$('bills').addEventListener('change',e=>{const t=e.target,bi=t.dataset.b,i=t.dataset.i;if(bi==null||i==null)return;const it=bills[bi].items[i];it[t.dataset.k]=t.dataset.k==='unit'?normU(t.value):t.value.trim();if(t.dataset.k==='hsn')it.src=it.hsn?'u':'';bills[bi].done=false;saveBills();setTimeout(()=>{$('tb'+bi).innerHTML=itemRows(bills[bi],bi);updBill(+bi)},0);});
 $('bills').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bi!=null){bills[d.dataset.bi].open=d.open;saveBills();}},true);
 $('bills').addEventListener('click',async e=>{const t=e.target;
   if(t.dataset.del!=null){bills.splice(+t.dataset.del,1);saveBills();renderAll();return}
